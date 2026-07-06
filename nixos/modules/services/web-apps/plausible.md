@@ -37,3 +37,8 @@ After that, `plausible` can be deployed like this:
   };
 }
 ```
+
+When {option}`services.plausible.database.clickhouse.setup` is enabled, the
+module configures the managed ClickHouse server to use the UTC timezone.
+Plausible assumes ClickHouse `DateTime` values are UTC; if you use an external
+ClickHouse server, configure it to use UTC as well.

@@ -297,6 +297,9 @@ in
 
     services.clickhouse = mkIf cfg.database.clickhouse.setup {
       enable = true;
+      # Plausible assumes ClickHouse DateTime values are UTC.
+      # https://github.com/plausible/analytics/issues/2432
+      serverConfig.timezone = mkDefault "UTC";
     };
 
     environment.systemPackages = [ cfg.package ];

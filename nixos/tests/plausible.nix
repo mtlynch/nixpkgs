@@ -20,6 +20,7 @@ let
         adminPasswordHashFile = pkgs.runCommand "plausible-admin-password-hash" { } ''
           ${lib.getExe pkgs.mkpasswd} -m bcrypt ${lib.escapeShellArg adminPassword} > "$out"
         '';
+        clickhouseClient = lib.getExe' pkgs.clickhouse "clickhouse-client";
       in
       {
         name = "plausible" + lib.optionalString seedAdmin "-declarative-admin-user";
@@ -57,6 +58,7 @@ let
 
         testScript = ''
           machine.wait_for_unit("plausible.service")
+          machine.wait_for_unit("clickhouse.service")
           machine.wait_for_open_port(8000)
 
           # Ensure that the software does not make the machine
@@ -65,6 +67,12 @@ let
 
           machine.succeed("curl -f localhost:8000 >&2")
           machine.succeed("curl -f localhost:8000/js/script.js >&2")
+
+          with subtest("ClickHouse uses UTC"):
+            timezone = machine.succeed(
+              "${clickhouseClient} --query 'SELECT timezone()'"
+            ).strip()
+            assert timezone == "UTC", f"unexpected ClickHouse timezone: {timezone!r}"
 
           def user_count():
             # Plausible's "first launch" state is defined as "no user exists"
